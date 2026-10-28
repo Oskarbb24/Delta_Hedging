@@ -1,11 +1,12 @@
-This project implements the delta hedging strategy published by Elizabeth Whalley & Paul Wilomtt. It only covers the case, when transactions costs are fixed (Appendix 1 page 3).
+# Delta Hedging with Transaction Costs (Whalley-Wilmott)
+
+This project implements the delta hedging strategy published by Elizabeth Whalley & Paul Wilomtt. It only covers the case, when transaction costs are fixed (Whalley&Wilmott, see References).
 
 ## Monte Carlo Backtest
 'simulate_gbm.py' creates different stock prices on the basis of the geometric brownian motion [mu = 0.05].
 'monte_carlo_backtesting.py' traverses these paths and calculates mean, standard deviation, average number of trades, VaR_95 and ES_95.
 The Whalley&Wilmott hedging strategy gets compared with a fixed intervall hedging strategy(for example rehedging every day, every two days etc.)
-Result: 3 Diagramms (Appendix 3) showing the 2 strategys in comparison
-(Note: The Diagrams were created using 50 different risk aversion for the Whalley&Wilmot model and 25 time intervalls for the fixed intervals, so the graphs look a bit smoother) 
+Result: "(see Results)" 
 
 
 ## Live Hedging with Interactive Brokers
@@ -14,11 +15,11 @@ Result: 3 Diagramms (Appendix 3) showing the 2 strategys in comparison
 ### Workflow
 1. Connects to TWS on port 7497 (paper trading)
 2. Read positons with 'reqPostion()'
-3. Check the option. If there is no option, the programm ends. the hedger supports exactly one option contract:
+3. Check the option. If there is no option, the programm ends. The hedger supports exactly one option contract:
 (same underlying, strike, expiry and type('Call'/'Put'), the position size can be any number of contracts)
 4. Create the hedger with the number of contracts and the multiplier recieved from TWS.
 5. Subscribe to market data for the option
-6. On every tick the time to maturity is calculated from the expiry date, Delta and Gamma are passed to the hedger. If the stock position is outside the band, the hedger returns the number of shares needet to move the positon back to the centre of the band (to the delta neutral target, so after the trade the position is fully delta neutral again.)
+6. On every tick the time to maturity is calculated from the expiry date, Delta and Gamma are passed to the hedger. If the stock position is outside the band, the hedger returns the number of shares needed to move the positon back to the centre of the band (to the delta neutral target, so after the trade the position is fully delta neutral again.)
 7. Send a market order for the underlying stock (while an order is open, all further ticks are ignored)
 8. New ticks get accepetd once the order is filled, cancelld or rejected
 
@@ -48,14 +49,31 @@ Each strategy inherits from 'Hedger' and only adds what it needs:
 
 ## Results
 Evaluated on 10_000 paths, for the same level of risk, Whalley-Wilmott achieves a higher mean of replication errors (which means lower cost) with less risk.
-As long as the volatility used for pricing the option(and to compute Delta and Gamma) equals the volatility of the simulated paths (and volatility stays consistent) and there is no option fee, the mean hedging error (or replication error) is approximately -(average number of trades * transaction cost b). With b=1 the mean and the average number of trades are almost euqal.
+As long as the volatility used for pricing the option(and to compute Delta and Gamma) equals the volatility of the simulated paths and there is no option fee, the mean hedging error (or replication error) is approximately -(average number of trades * transaction cost b). With b=1 the mean and the average number of trades are almost euqal.
 
 The strategy can also make a profit when implied and realized volatility differ:
-For Example you have a Call Option with an implied volatility of sigma_implied=0.25, but the realized Volatility turns out to be sigma_realized=0.5 ('create_gbm_paths' uses the realized volatility). As a result of you get a mean of 945.6 but the average number of trades is 42. Delta hedging a long option means selling after the stock has risen and buying after it has fallen. Because the stock moves much more than priced in, these gains are larger than the option premium paid upfront (its time value decays until expiry). A short Call would lose the same amount in this scenario.
+For example, a Long Call is bought at an implied volatility of σ_implied = 0.25, but the realized volatility turns out to be σ_realized = 0.5 ('create_gbm_paths' uses the realized volatility). The result is a mean of +945.6 USD, even after transaction costs from an average of 42 trades. Delta hedging a long option means selling after the stock has risen and buying after it has fallen. Because the stock moves much more than priced in, these gains are larger than the option premium paid upfront. A short call would make a loss of similar size in this scenario.
+
+
+## Installation & Usage
+pipenv install
+pipenv run python monte_carlo_backtesting.py   # backtest and frontier plot
+pipenv run python main.py                      # live hedging (TWS must be running)
+
+In TWS, enable the API (socket clients) and use port 7497 for paper trading.
+Set 'dry_run=False' in 'main.py' to send real orders to the paper account.
+
+
+## Limitations
+- Only one option contract can be hedged at a time
+- Only fixed transaction costs are modelled (no bid-ask spread)
+- The backtest uses Black-Scholes Greeks and GBM paths without jumps
+- No automatic reconnect if the connection to TWS is lost
+  
 
 ## References
-- Appendix 1 ('The best hedging strategy' by Elizabeth Whalley and Paul Wilmott: https://users.ox.ac.uk/~ofrcinfo/file_links/mf_papers/1999mf17.pdf
-- Appendix 2 ('Efficient Analytic Approximation of the Optimal Hedging Strategy for a European Call Option with Transaction Costs' by Valeri. I. Zakamouline:
-- Appendix 3 
+- 'The best hedging strategy' by Elizabeth Whalley and Paul Wilmott: https://users.ox.ac.uk/~ofrcinfo/file_links/mf_papers/1999mf17.pdf
+- 'Efficient Analytic Approximation of the Optimal Hedging Strategy for a European Call Option with Transaction Costs' by Valeri. I. Zakamouline:
+- IBKR API Tutorials: ('https://www.youtube.com/watch?v=5VIgYkcL0mo&t=732s') ; ('https://www.youtube.com/watch?v=vTXJ7v8ktis&t=79s')
 
 
