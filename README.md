@@ -48,6 +48,7 @@ Each strategy inherits from 'Hedger' and only adds what it needs:
 
 
 ## Results
+![Efficient Frontier](efficient_frontier_ww_vs_fixed.png)
 Evaluated on 10_000 paths, for the same level of risk, Whalley-Wilmott achieves a higher mean of replication errors (which means lower cost) with less risk.
 As long as the volatility used for pricing the option(and to compute Delta and Gamma) equals the volatility of the simulated paths and there is no option fee, the mean hedging error (or replication error) is approximately -(average number of trades * transaction cost b). With b=1 the mean and the average number of trades are almost euqal.
 
