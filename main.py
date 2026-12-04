@@ -8,7 +8,7 @@ port = 7497
 symbol = 'AMD'
 
 def main():
-    app = TestApp(symbol=symbol, dry_run=False)
+    app = TestApp(symbol=symbol, dry_run=True)
     app.connect('127.0.0.1', port, clientId=0)
     api_thread = threading.Thread(target=run_loop, args=(app,), daemon=True)
     api_thread.start()
