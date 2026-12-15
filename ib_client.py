@@ -12,22 +12,22 @@ class TestApp(EClient, EWrapper):
     def __init__(self, symbol, dry_run=True):
         EClient.__init__(self, self)
         self.orderId = 0
-        self.hedger = None
-        self.symbol = symbol                    
+        self.dry_run = dry_run  
+        self.symbol = symbol   
+
         self.option_contract = None  
         self.expiry_date = None
         self.found_options = []
+        self.stock_position = 0
+        self.option_position = 0 
 
         self.connected_event = threading.Event()
-        self.contract_event = threading.Event()
         self.positions_event = threading.Event()
-        
-        self.dry_run = dry_run                
-        
-        self.stock_position = 0               
-        self.option_position = 0              
+        self.contract_event = threading.Event()
+                
+        self.hedger = None          
+        self.hedging_active = True  
         self.pending_order_id = None          
-        self.hedging_active = True            
 
     def nextValidId(self, orderId: int):
         self.orderId = orderId
@@ -59,8 +59,7 @@ class TestApp(EClient, EWrapper):
         self.contract_event.set()
 
     def tickOptionComputation(self, reqId, tickType, tickAttrib, impliedVol, delta, optPrice, pvDividend, gamma, vega, theta, undPrice):
-        #ignore bid/ask/last
-        if tickType not in (TickTypeEnum.MODEL_OPTION, TickTypeEnum.DELAYED_MODEL_OPTION):
+        if tickType not in (TickTypeEnum.MODEL_OPTION, TickTypeEnum.DELAYED_MODEL_OPTION): #ignore bid/ask/last
             return
 
         tick_type_str = TickTypeEnum.to_str(tickType)
@@ -126,7 +125,6 @@ class TestApp(EClient, EWrapper):
             self.pending_order_id = None
 
     def execDetails(self, reqId, contract, execution):
-        
         if contract.secType != 'STK' or contract.symbol != self.symbol:
             return
         shares = int(execution.shares)
@@ -144,14 +142,12 @@ class TestApp(EClient, EWrapper):
             self.handle_position_change(contract, int(position))       
 
     def collect_startup_position(self, contract, position):
-    
         if contract.secType == 'STK':
             self.stock_position = position
         elif contract.secType == 'OPT' and position != 0:
             self.found_options.append((contract, position))
 
     def handle_position_change(self, contract, position):
-    
         if contract.secType == 'STK':
             self.stock_position = position
             self.check_stock_position()
@@ -196,7 +192,7 @@ class TestApp(EClient, EWrapper):
         contract.exchange = 'SMART'       
         self.option_contract = contract
         self.option_position = position
-        self.expiry_date = datetime.strptime(contract.lastTradeDateOrContractMonth, '%Y%m%d').replace(hour=22)
+        self.expiry_date = datetime.strptime(contract.lastTradeDateOrContractMonth, '%Y%m%d').replace(hour=22) #german local time (market close)
 
 def run_loop(app: TestApp):
     app.run()

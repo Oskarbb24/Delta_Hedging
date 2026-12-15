@@ -8,11 +8,15 @@ port = 7497
 symbol = 'AMD'
 
 def main():
-    app = TestApp(symbol=symbol, dry_run=True)
+    app = TestApp(symbol=symbol, dry_run=False)
     app.connect('127.0.0.1', port, clientId=0)
     api_thread = threading.Thread(target=run_loop, args=(app,), daemon=True)
     api_thread.start()
-    app.connected_event.wait()
+    
+    if not app.connected_event.wait(timeout=10):
+        print('[ERROR] Could not connect to TWS')
+        app.disconnect()
+        return
 
     app.reqPositions()
     if not app.positions_event.wait(timeout=10):
@@ -26,17 +30,15 @@ def main():
         return
 
     if len(app.found_options) > 1:
-        print(f'[STOP] {len(app.found_options)} options on {symbol} found. '
-              f'The hedger currently supports only one.')
+        print(f'[STOP] {len(app.found_options)} options on {symbol} found. The hedger currently supports only one.')
         for c, pos in app.found_options:
-            print(f'   {pos:+d} × {c.right} {c.strike} {c.lastTradeDateOrContractMonth}')
+            print(f'{pos:+d} × {c.right} {c.strike} {c.lastTradeDateOrContractMonth}')
         app.disconnect()
         return
 
     contract, position = app.found_options[0]
     app.set_option_contract(contract, position)
-    print(f'[INFO] Hedge: {position:+d} × {symbol} {contract.right} {contract.strike} '
-          f'{contract.lastTradeDateOrContractMonth}, shares in account: {app.stock_position}')
+    print(f'[INFO] Hedge: {position:+d} × {symbol} {contract.right} {contract.strike} {contract.lastTradeDateOrContractMonth}, shares in account: {app.stock_position}')
 
     hedger = WhalleyWilmottHedging(risk_aversion=0.01, contracts=position, b=1, r= 0.05, multiplier = int(contract.multiplier))
     hedger.current_stock_holdings = app.stock_position
@@ -46,13 +48,13 @@ def main():
     app.reqMarketDataType(1) #1 =live, 2 = frozen, 3 = delayed
     app.reqMktData(app.nextId(), contract, '100,101,106', False, False, [])
 
-    print("[INFO] Receiving market data... Press Ctrl+C to quit.\n")
+    print("[INFO] Receiving market data. Press Ctrl+C to quit.\n")
 
     try:
         while True:
             time.sleep(1)
     except KeyboardInterrupt:
-        print("\n[INFO] Stopped by user. Disconnecting...")
+        print("\n[INFO] Stopped by user. Disconnecting")
     finally:
         app.disconnect()
 

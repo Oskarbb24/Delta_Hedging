@@ -135,7 +135,6 @@ def main():
         **params
     )
 
-    
     results_cash, results_trades = run_backtest(
         **params,
         hedger_factory = lambda: FixedIntervalHedging(k=7, contracts=-1, multiplier=100, b=1, r=r)

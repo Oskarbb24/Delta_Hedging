@@ -13,12 +13,12 @@ class WhalleyWilmottHedging(Hedger):
         H = ((12 * self.b * math.exp(-self.r * ttm) * (new_gamma ** 2)) / self.risk_aversion) ** 0.25
         H_shares = H * math.sqrt(abs(self.contracts) * self.multiplier) 
         
-        ziel_bestand = -1 * (new_delta * self.contracts * self.multiplier)
+        target_holdings = -1 * (new_delta * self.contracts * self.multiplier)
         
-        lower_band = ziel_bestand - H_shares
-        upper_band = ziel_bestand + H_shares
+        lower_band = target_holdings - H_shares
+        upper_band = target_holdings + H_shares
         
-        return lower_band, upper_band, ziel_bestand
+        return lower_band, upper_band, target_holdings
     
     def process_ticks(self, delta, gamma, ttm):
         self.lower_band, self.upper_band, _ = self.calculating_bandwidth(delta, gamma, ttm)
